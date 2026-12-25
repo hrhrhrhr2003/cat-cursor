@@ -28,19 +28,21 @@ final class Stage: ObservableObject {
 struct StageView: NSViewRepresentable {
     let stage: Stage, model: Model
     final class Host: NSView {
-        let cat = CatView(frame: .zero), sparks = SparkView(frame: .zero), powers = Powers(); var lit = false, link: CADisplayLink?, last: CFTimeInterval = 0, stage: Stage!, model: Model!
+        let cat = CatView(frame: .zero), sparks = SparkView(frame: .zero), powers = Powers(); var lit = false, clock: FrameClock?, last: CFTimeInterval = 0, stage: Stage!, model: Model!
         override init(frame: NSRect) { super.init(frame: frame); addSubview(sparks); addSubview(cat) }
         required init?(coder: NSCoder) { fatalError() }
         override func layout() { super.layout(); cat.frame = bounds; sparks.frame = bounds }
         override func viewDidMoveToWindow() {
-            link?.invalidate(); link = nil
-            if window != nil { link = displayLink(target: self, selector: #selector(tick(_:))); link?.add(to: .main, forMode: .common) }
+            clock?.stop(); clock = nil
+            if window != nil {
+                let c = FrameClock(); c.start(on: self) { [weak self] t in self?.tick(t) }; clock = c
+            }
         }
         override func mouseDragged(with e: NSEvent) { stage.anim.heading = wrapAngle(stage.anim.heading + Float(e.deltaX) * 0.014) }
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         override var mouseDownCanMoveWindow: Bool { false }
-        @objc func tick(_ l: CADisplayLink) {
-            let dt = last == 0 ? 1 / 60.0 : min(0.05, l.timestamp - last); last = l.timestamp
+        func tick(_ now: CFTimeInterval) {
+            let dt = last == 0 ? 1 / 60.0 : min(0.05, now - last); last = now
             stage.anim.gait = stage.gait
             if stage.anim.finished { stage.anim.play(stage.act, restart: true) }
             stage.anim.step(Float(dt)); cat.render(stage.anim, model.current, bones: stage.bones)
@@ -82,6 +84,18 @@ enum Thumbs {
         let crop = s.animal == .picture ? CGRect(x: 52, y: 40, width: 136, height: 136) : CGRect(x: 52, y: 38, width: 142, height: 142)
         let i = Still.image(s, heading: -2.2, scale: 1.4, crop: crop).map { NSImage(cgImage: $0, size: NSSize(width: 72, height: 72)) } ?? NSImage()
         cache[key] = i; return i
+    }
+}
+
+/// Two-parameter `onChange` is macOS 14. The older one-parameter form still runs on macOS 13 and 14.
+private extension View {
+    @ViewBuilder
+    func onSelectedChange(_ value: String, perform action: @escaping (String) -> Void) -> some View {
+        if #available(macOS 14.0, *) {
+            onChange(of: value) { _, n in action(n) }
+        } else {
+            onChange(of: value, perform: action)
+        }
     }
 }
 
@@ -154,7 +168,7 @@ struct Studio: View {
                         }
                     }.padding(.horizontal, 20).padding(.bottom, 16)
                 }.onAppear { let first = CommandLine.arguments.contains("--film") ? "voltpaw" : model.selected; DispatchQueue.main.async { sc.scrollTo(first, anchor: .center) } }
-                .onChange(of: model.selected) { _, n in withAnimation { sc.scrollTo(n, anchor: .center) } }
+                .onSelectedChange(model.selected) { n in withAnimation { sc.scrollTo(n, anchor: .center) } }
             }
         }
     }

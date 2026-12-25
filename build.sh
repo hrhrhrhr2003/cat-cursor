@@ -5,10 +5,10 @@ cd "$(dirname "$0")"
 APP="build/Cat Cursor.app"
 rm -rf build
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build/Cat.iconset
-# One app for Apple Silicon and Intel, macOS 14 and later.
+# One app for Apple Silicon and Intel, macOS 13 and later.
 pids=()
 for arch in arm64 x86_64; do
-  swiftc -O -wmo -target $arch-apple-macos14.0 -o build/CatCursor-$arch Sources/*.swift & pids+=($!)
+  swiftc -O -wmo -target $arch-apple-macos13.0 -o build/CatCursor-$arch Sources/*.swift & pids+=($!)
 done
 for p in $pids; do wait $p; done
 lipo -create build/CatCursor-arm64 build/CatCursor-x86_64 -output "$APP/Contents/MacOS/CatCursor"
@@ -33,7 +33,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.3</string>
     <key>CFBundleVersion</key><string>4</string>
-    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>LSUIElement</key><true/>
     <key>NSHighResolutionCapable</key><true/>
 </dict>
