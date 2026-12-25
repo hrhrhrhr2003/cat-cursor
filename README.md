@@ -4,7 +4,7 @@ Your mouse pointer, replaced by a little cat that runs after your mouse. Or a fo
 
 ![Characters running and talking](docs/demo.gif)
 
-**[Download for Mac](https://github.com/brocketdesign/cat-cursor/releases/latest/download/Cat-Cursor.zip)** · macOS 14 or later, Apple Silicon and Intel
+**[Download for Mac](https://github.com/brocketdesign/cat-cursor/releases/latest/download/Cat-Cursor.zip)** · macOS 13 or later, Apple Silicon and Intel
 
 **[Download for Windows](https://github.com/brocketdesign/cat-cursor/releases/latest/download/Cat-Cursor-Windows.zip)** · Windows 10 or 11, new and a little less tested
 
@@ -55,7 +55,7 @@ Change the colours, pattern, eyes, ears, tail and accessories, use any emoji or 
 
 ## Build it yourself
 
-`./build.sh` builds the app, zips it and installs it in `~/Applications`. It needs Xcode's command line tools and nothing else.
+`./build.sh` builds the app, zips it and installs it in `~/Applications`. It needs Xcode's command line tools and nothing else. The Mac app runs on macOS 13 (Ventura) and later.
 
 | File | What's in it |
 |---|---|
@@ -66,7 +66,7 @@ Change the colours, pattern, eyes, ears, tail and accessories, use any emoji or 
 | `Style.swift` | The built-in characters |
 | `Powers.swift` | The superheroes' powers |
 
-The Windows version is in `windows/` (C#, no extra packages). `dotnet build windows` makes it on a Windows PC, and GitHub builds and tests every change.
+The Windows version is in `windows/` (C#, no extra packages). `dotnet build windows` makes it on a Windows PC, and GitHub builds and tests every change on Mac and Windows.
 
 On a Mac, your own styles are saved in `~/Library/Application Support/Cat Cursor/styles.json`. `CATCURSOR_DIR=$(mktemp -d) "build/Cat Cursor.app/Contents/MacOS/CatCursor" --logictest` runs the checks without moving your pointer. `promo/` draws the video and pictures, and `promo/sound.py` makes every sound and the music.
 

@@ -1,0 +1,45 @@
+name: Mac app
+on:
+  push:
+    branches: [main]
+    paths: ['Sources/**', 'Sounds/**', 'build.sh', 'README.md', '.github/workflows/macos.yml']
+  pull_request:
+    paths: ['Sources/**', 'Sounds/**', 'build.sh', 'README.md', '.github/workflows/macos.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: ./build.sh --no-install
+      - name: Check the macOS 13 deployment target
+        run: |
+          min=$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "build/Cat Cursor.app/Contents/Info.plist")
+          echo "LSMinimumSystemVersion=$min"
+          test "$min" = "13.0"
+          bin="build/Cat Cursor.app/Contents/MacOS/CatCursor"
+          lipo -info "$bin"
+          python3 - <<'PY'
+          import subprocess, sys
+          out = subprocess.check_output(["otool", "-l", "build/Cat Cursor.app/Contents/MacOS/CatCursor"], text=True)
+          mins = []
+          lines = out.splitlines()
+          for i, line in enumerate(lines):
+              if "LC_BUILD_VERSION" in line or "LC_VERSION_MIN_MACOSX" in line:
+                  for extra in lines[i:i+8]:
+                      extra = extra.strip()
+                      if extra.startswith("minos ") or extra.startswith("version "):
+                          mins.append(extra.split()[1])
+          print("minos:", ", ".join(mins) or "(none found)")
+          if not mins or any(v not in ("13.0", "13.0.0") for v in mins):
+              sys.exit("expected every slice to target macOS 13.0")
+          PY
+      - name: Logic tests
+        run: CATCURSOR_DIR=$(mktemp -d) "build/Cat Cursor.app/Contents/MacOS/CatCursor" --logictest
+      - name: Render a sheet
+        run: |
+          "build/Cat Cursor.app/Contents/MacOS/CatCursor" --sheet /tmp/sheet.png
+          test -s /tmp/sheet.png

@@ -55,7 +55,8 @@ final class Overlay: NSObject {
     private let win = overlayWindow(CGSize(width: 100, height: 100), level: 2001)
     private let dotWin = overlayWindow(CGSize(width: 96, height: 96), level: 2002)
     private let dot = CALayer(), glyph = CALayer()
-    private var link: CADisplayLink?, before: CFTimeInterval = 0, slow: Double = 0, tick = 0
+    private let clock = FrameClock()
+    private var before: CFTimeInterval = 0, slow: Double = 0, tick = 0
     private var counts: [UInt32] = [0, 0, 0], keys: UInt32 = 0, typingHidden = false, fade: CGFloat = 1
     private var scroll: CGFloat = 0, monitors: [Any] = [], volume: Float?, volumeEvent: Float?, busyUntil: CFTimeInterval = 0, menuOpen = false, observers: [NSObjectProtocol] = []
     private var arrowSig = "", glyphSig = ""
@@ -93,15 +94,13 @@ final class Overlay: NSObject {
     }
     func stop() {
         guard running else { return }
-        running = false; link?.invalidate(); link = nil
+        running = false; clock.stop()
         monitors.forEach(NSEvent.removeMonitor); monitors = []
         observers.forEach(NSWorkspace.shared.notificationCenter.removeObserver); observers = []
         win.orderOut(nil); dotWin.orderOut(nil); power.hide(); yarn.remove(); SystemPointer.show()
     }
     private func makeLink() {
-        link?.invalidate()
-        link = win.displayLink(target: self, selector: #selector(frame(_:)))
-        link?.add(to: .main, forMode: .common)       // .common keeps the cat alive while menus are open
+        clock.start(on: win) { [weak self] t in self?.frame(t) }
     }
 
     private func readCounts() -> [UInt32] {
@@ -142,8 +141,8 @@ final class Overlay: NSObject {
         }
     }
 
-    @objc private func frame(_ l: CADisplayLink) {
-        let now = l.timestamp, dt = before == 0 ? 1 / 60.0 : min(0.05, now - before); before = now
+    private func frame(_ now: CFTimeInterval) {
+        let dt = before == 0 ? 1 / 60.0 : min(0.05, now - before); before = now
         tick += 1; slow += dt
         if slow > 0.2 { slow = 0; if script == nil { slowPoll() } }
         var m: MouseSample
@@ -182,7 +181,7 @@ final class Overlay: NSObject {
         // Napping costs next to nothing: drop the frame rate when little is happening.
         let quiet = follower.idle > 1.5 && hypot(follower.pos.x - wasP.x, follower.pos.y - wasP.y) < 0.05 && !yarn.moving && !power.showing
         let want: Float = follower.anim.act == .sleep && follower.idle > 45 ? 15 : (quiet ? 30 : 60)
-        if l.preferredFrameRateRange.preferred != want { l.preferredFrameRateRange = CAFrameRateRange(minimum: min(15, want), maximum: want == 60 ? 120 : want, preferred: want) }
+        clock.fps = want
     }
 
     var windowNumber: Int { win.windowNumber }
