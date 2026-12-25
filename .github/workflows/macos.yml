@@ -5,6 +5,7 @@ on:
     paths: ['Sources/**', 'Sounds/**', 'build.sh', 'README.md', '.github/workflows/macos.yml']
   pull_request:
     paths: ['Sources/**', 'Sounds/**', 'build.sh', 'README.md', '.github/workflows/macos.yml']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
