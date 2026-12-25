@@ -43,3 +43,7 @@ jobs:
         run: |
           "build/Cat Cursor.app/Contents/MacOS/CatCursor" --sheet /tmp/sheet.png
           test -s /tmp/sheet.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cat-Cursor-macOS13
+          path: build/Cat-Cursor.zip
