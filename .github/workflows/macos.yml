@@ -25,14 +25,16 @@ jobs:
           python3 - <<'PY'
           import subprocess, sys
           out = subprocess.check_output(["otool", "-l", "build/Cat Cursor.app/Contents/MacOS/CatCursor"], text=True)
-          mins = []
-          lines = out.splitlines()
-          for i, line in enumerate(lines):
-              if "LC_BUILD_VERSION" in line or "LC_VERSION_MIN_MACOSX" in line:
-                  for extra in lines[i:i+8]:
-                      extra = extra.strip()
-                      if extra.startswith("minos ") or extra.startswith("version "):
-                          mins.append(extra.split()[1])
+          mins, cmd = [], None
+          for line in out.splitlines():
+              s = line.strip()
+              if s.startswith("cmd "):
+                  cmd = s[4:]
+                  continue
+              if cmd == "LC_BUILD_VERSION" and s.startswith("minos "):
+                  mins.append(s.split()[1]); cmd = None
+              elif cmd == "LC_VERSION_MIN_MACOSX" and s.startswith("version "):
+                  mins.append(s.split()[1]); cmd = None
           print("minos:", ", ".join(mins) or "(none found)")
           if not mins or any(v not in ("13.0", "13.0.0") for v in mins):
               sys.exit("expected every slice to target macOS 13.0")
@@ -47,3 +49,4 @@ jobs:
         with:
           name: Cat-Cursor-macOS13
           path: build/Cat-Cursor.zip
+          if-no-files-found: error
