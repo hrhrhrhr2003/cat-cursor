@@ -15,7 +15,7 @@
     <DebugType>none</DebugType>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon Condition="Exists('cat.ico')">cat.ico</ApplicationIcon>
-    <Version>1.4.3</Version>
+    <Version>1.4.4</Version>
     <Product>Cat Cursor</Product>
     <AssemblyTitle>Cat Cursor</AssemblyTitle>
     <Company>brocketdesign</Company>

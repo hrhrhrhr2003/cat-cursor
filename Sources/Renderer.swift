@@ -114,17 +114,26 @@ static float4 shade(float2 at, constant U &u, constant Prim *pr) {
                 float marks = 0;
                 for (int k = -1; k <= 1; k++) { float len = k == 0 ? .30 : .42; marks = max(marks, (1 - smoothstep(.03, .065, abs(l - k * .2))) * smoothstep(len, len + .08, uu)); }
                 if (abs(l) > .58) marks = max(marks, 1 - smoothstep(.03, .07, min(abs(uu - .02), abs(uu + .22))));
-                float crown = smoothstep(.30, .54, uu);                        // dark coat fills the crown between the ears
+                float crown = smoothstep(.40, .68, uu);                        // dark crown between the ears, kept off the bright face
                 float occiput = 1 - smoothstep(-.22, .32, f);
                 float face = smoothstep(.00, .18, f);
                 float er = .245 * u.p2.w;
                 float eyeDist = min(length(float2(l - .43, uu - .03)), length(float2(l + .43, uu - .03)));
-                float paleRim = 1 - smoothstep(er + .015, er + .085, eyeDist); // thin pale ring so the eyes pop
-                m = max(crown, occiput) * .92;
-                m = max(m, face * (1 - paleRim) * .54);                        // medium-dark forehead, cheeks, muzzle and chin
-                m = max(m, marks);                                             // tabby stripes stay fully dark on top of the face tone
+                float paleEyes = 1 - smoothstep(er + .05, er + .24, eyeDist);  // generous pale base around both eyes
+                float bridge = (1 - smoothstep(.08, .20, abs(l))) * smoothstep(-.40, -.16, uu) * (1 - smoothstep(.10, .30, uu));
+                float pale = max(paleEyes, bridge * step(.04, f));              // eyes and nose bridge stay on the light main colour
+                float cheek = face * .20;                                      // gentle warm tabby tint on the outer face
+                float frame = smoothstep(.64, .88, length(float2(l, uu + .02))) * step(.02, f) * .24;
+                float2 mz = float2(l / .40, (uu + .40) / .17);                 // soft oval muzzle around the mouth
+                float mouth = (1 - smoothstep(.52, 1.02, length(mz))) * step(.06, f);
+                m = face * cheek;
+                m = max(m, frame);
+                m = max(m, mouth * .40);                                       // muzzle oval, darker than the pale nose, no chin cutout
+                m *= 1 - pale;
+                m = max(m, marks);                                             // forehead and cheek stripes stay crisp on top
+                m = max(m, max(crown, occiput) * .88);
             } else if (part == 12) {
-                m = .54;
+                m = .22;
             }
         } else if (pat == 4) {
             if (part >= 7 && part <= 9) m = 1;
