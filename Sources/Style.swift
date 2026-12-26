@@ -18,9 +18,9 @@ enum Animal: String, Codable, CaseIterable, Identifiable {
 }
 
 enum Pattern: Int, Codable, CaseIterable, Identifiable {
-    case solid, tabby, tuxedo, patches, points, spots, suit, hood
+    case solid, tabby, tuxedo, patches, points, spots, suit, hood, darkBackTabby
     var id: Int { rawValue }
-    var label: String { ["Solid", "Tabby stripes", "Tuxedo", "Patches", "Dark points", "Spots", "Hero suit and mask", "Hero suit and hood"][rawValue] }
+    var label: String { ["Solid", "Tabby stripes", "Tuxedo", "Patches", "Dark points", "Spots", "Hero suit and mask", "Hero suit and hood", "Dark-back tabby"][rawValue] }
 }
 
 enum Accessory: String, Codable, CaseIterable, Identifiable {
@@ -89,7 +89,7 @@ struct Style: Codable, Identifiable, Equatable {
         s.name = ["Biscuit", "Pixel", "Mochi", "Noodle", "Waffles", "Pickle", "Comet", "Olive", "Tofu", "Ziggy"].randomElement()!
         s.animal = [.cat, .cat, .cat, .fox, .bunny, .bear, .dog].randomElement()!
         s.word = s.animal.word
-        s.pattern = Pattern.allCases.filter { $0.rawValue < 6 }.randomElement()!
+        s.pattern = Pattern.allCases.filter { $0.rawValue < 6 || $0 == .darkBackTabby }.randomElement()!
         let h = CGFloat.random(in: 0...1), dark = Bool.random()
         s.fur = hex(h, .random(in: 0.15...0.7), dark ? .random(in: 0.1...0.35) : .random(in: 0.75...1))
         s.fur2 = hex(h + .random(in: -0.08...0.08), .random(in: 0.2...0.7), dark ? .random(in: 0.6...1) : .random(in: 0.3...0.6))

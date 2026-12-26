@@ -228,7 +228,7 @@ sealed class Studio : Window
         }
         else
         {
-            Head("Coat"); Pick("Pattern", Skin.PatternLabels, x => (int)x.pattern, (x, i) => x.pattern = (Pattern)i);
+            Head("Coat"); Pick("Pattern", Skin.PatternLabels, x => Skin.PatternPick(x.pattern), (x, i) => x.pattern = Skin.PatternFromPick(i));
             Tint("Main colour", x => x.fur, (x, v) => x.fur = v);
             if (s.pattern != Pattern.solid || s.animal == Animal.bear) Tint("Second colour", x => x.fur2, (x, v) => x.fur2 = v);
             Tint("Inside of ears", x => x.inner, (x, v) => x.inner = v);

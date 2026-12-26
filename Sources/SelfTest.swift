@@ -51,12 +51,24 @@ enum SelfTest {
         check("hard shake sounds once", cues(1.6) { t, _ in at(500 + 150 * CGFloat(sin(t * 2 * .pi * 4)), 500) } == [.fall])
         check("moving and resting are silent", cues(60) { t, _ in at(500 + min(400, 300 * t), 500) }.isEmpty)
         let broken = Sounds.shared.broken(); check("every sound file plays", broken.isEmpty, broken.joined(separator: " "))
+        check("dark-back tabby is pattern 8", Pattern.darkBackTabby.rawValue == 8 && Pattern.darkBackTabby.label == "Dark-back tabby")
+        check("saved patterns 0 to 7 keep their numbers", Pattern.solid.rawValue == 0 && Pattern.tabby.rawValue == 1 && Pattern.hood.rawValue == 7)
         for _ in 0..<200 { let r = Style.random(); if (try? JSONDecoder().decode(Style.self, from: JSONEncoder().encode(r))) != r { check("style round trip", false) } }
+        var coat = Style(); coat.pattern = .darkBackTabby; coat.fur = "E8C9A0"; coat.fur2 = "2A2118"
+        check("dark-back tabby survives saving", (try? JSONDecoder().decode(Style.self, from: JSONEncoder().encode(coat))) == coat)
         f = fresh(); _ = run(0.6, f) { _, _ in at(900, 500) }; _ = run(1.5, f) { _, _ in at(900, 500) }
         check("turns back to face you", abs(wrapAngle(f.anim.heading + 0.8)) < 0.1, "\(f.anim.heading)")
         if ProcessInfo.processInfo.environment["CATCURSOR_DIR"] != nil {
-            let q = Model(), was = (q.sounds, q.soundVolume); q.sounds = false; q.soundVolume = 0.3
-            check("sound settings are remembered", { let r = Model(); return !r.sounds && r.soundVolume == 0.3 }()); (q.sounds, q.soundVolume) = was
+            let q = Model(), was = (q.sounds, q.soundVolume, q.soundTap, q.soundVoice); q.sounds = false; q.soundVolume = 0.3; q.soundTap = false; q.soundVoice = false
+            check("sound settings are remembered", { let r = Model(); return !r.sounds && r.soundVolume == 0.3 && !r.soundTap && !r.soundVoice && r.soundRoll && r.soundPurr && r.soundFall }()); (q.sounds, q.soundVolume, q.soundTap, q.soundVoice) = was
+            let fresh = Model(); fresh.sounds = true; fresh.soundTap = true; fresh.soundRoll = true; fresh.soundPurr = true; fresh.soundFall = true; fresh.soundVoice = true
+            check("every sound plays when the toggles are on", fresh.allows(.leftPaw) && fresh.allows(.roll) && fresh.allows(.purr) && fresh.allows(.fall) && fresh.allows(.meow))
+            fresh.soundTap = false; check("a muted click stays silent", !fresh.allows(.leftPaw) && !fresh.allows(.rightPaw) && !fresh.allows(.bothPaws) && fresh.allows(.meow) && fresh.allows(.roll))
+            fresh.sounds = false; check("the menu bar switch still mutes every sound", !fresh.allows(.meow) && !fresh.allows(.roll) && !fresh.allows(.leftPaw))
+            fresh.sounds = true; fresh.soundTap = true; fresh.soundVoice = false
+            check("a muted voice stays silent", fresh.allows(.leftPaw) && !fresh.allows(.meow))
+            Sounds.shared.muted = ["voice"]; check("Sounds skips a muted category", Sounds.group("voice-cat") == "voice" && Sounds.shared.muted.contains("voice"))
+            fresh.soundVoice = true
             let a = Model(); a.selected = "marmalade"; a.edit { $0.fur = "3366FF" }; a.edit { $0.name = "Blue" }
             check("editing a built-in makes one copy", a.custom.count == 1 && a.current.name == "Blue" && Style.builtins[1].fur == "F08C2E")
             a.save(); let b = Model(); check("custom style survives a restart", b.custom == a.custom && b.current == a.current)
@@ -66,6 +78,7 @@ enum SelfTest {
         check("six heroes", Style.builtins.filter { $0.power != .none }.count == 6)
         let old = #"{"pattern":1,"name":"Old","accent":"E5B437","accessory":"collar","fluff":1,"outline":"FAFAF7","ears":1,"word":"MEOW!","head":1,"emoji":"🐸","pupil":"15181C","eye":"F2D24B","accessoryColor":"D8392F","animal":"cat","eyeSize":1,"outlineWidth":1,"fur2":"59626F","pupilSize":0.8,"inner":"C8A3A6","nose":true,"chub":1,"tail":1,"id":"OLD","fur":"8E97A3"}"#
         check("styles saved before heroes still open", (try? JSONDecoder().decode(Style.self, from: Data(old.utf8)))?.power == Power.none)
+        check("an old tabby style still opens as tabby", (try? JSONDecoder().decode(Style.self, from: Data(old.utf8)))?.pattern == .tabby)
         for s in Style.builtins {
             let p = Powers(), hero = s.power != .none; f = fresh(); var most = 0, slow = 0.0
             func go(_ secs: Double, _ g: (Double, Int) -> MouseSample) { for i in 0..<Int(secs * 60) { f.step(1 / 60, g(Double(i) / 60, i)); let t = CACurrentMediaTime(); p.step(1 / 60, s.power, style: s, feet: f.pos, k: 0.72, act: f.anim.act, cue: f.cue, paw: f.pos); most = max(most, p.sparks(s, k: 0.72).count); slow = max(slow, CACurrentMediaTime() - t) } }

@@ -95,6 +95,30 @@ float4 shade(float2 at) {
             m = r > .3 ? 1 - smoothstep(.2, .28, length(o - (r - .5) * .3)) : 0;
             if (part == 2 && f > .3 && uu < .25) m = 0;
             if (part == 7) m = 0;
+        } else if (pat == 8) {                                                 // dark-back tabby: dark spine, light belly and face
+            float wv = .04 * sin(dorsal * 5);
+            if (part == 0 || part == 1) {
+                float back = smoothstep(-.10, .36, dorsal);
+                float b = abs(frac((T + (part == 1 ? .1 : 0.0) + wv) * 3.4) - .5) * 2;
+                float stripe = smoothstep(0.0, .12, b - lerp(1.02, .55, clamp(dorsal * .75 + .55, 0.0, 1.0)));
+                m = back * lerp(.76, 1.0, stripe);
+            } else if (part == 9) {
+                float b = abs(frac(T * 5.5) - .5) * 2;
+                m = lerp(.80, 1.0, smoothstep(.0, .15, b - .5));
+            } else if (part == 8) {
+                m = 1;
+            } else if (part >= 3 && part <= 6) {
+                float b = abs(frac(T * 4 + .2) - .5) * 2;
+                m = smoothstep(.0, .15, b - .72) * step(.2, T);
+            } else if (part == 2 && hh > 0) {
+                float marks = 0;
+                [unroll] for (int k = -1; k <= 1; k++) { float len = k == 0 ? .30 : .42; marks = max(marks, (1 - smoothstep(.03, .065, abs(l - k * .2))) * smoothstep(len, len + .08, uu)); }
+                if (abs(l) > .72) marks = max(marks, 1 - smoothstep(.03, .06, min(abs(uu - .02), abs(uu + .24))));
+                float crown = smoothstep(.52, .86, uu);
+                float occiput = 1 - smoothstep(-.22, .32, f);
+                m = max(marks, max(crown, occiput) * lerp(.78, 1.0, marks));
+                if (f > .18 && uu < .28) m = marks;
+            }
         }
         col = lerp(col, u.fur2.rgb, clamp(m, 0.0, 1.0));
         if (u.p3.z == 1 && part == 7) col = u.inner.rgb;                       // fox socks

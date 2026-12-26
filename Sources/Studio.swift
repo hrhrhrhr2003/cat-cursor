@@ -102,7 +102,7 @@ private extension View {
 struct Studio: View {
     @ObservedObject var model: Model
     @StateObject var stage = Stage()
-    @State private var tab = CommandLine.arguments.contains("--cursortab") ? 1 : 0
+    @State private var tab = CommandLine.arguments.contains("--soundstab") ? 2 : CommandLine.arguments.contains("--cursortab") ? 1 : 0
     @State private var confirmDelete: Style?
 
     var body: some View {
@@ -131,8 +131,8 @@ struct Studio: View {
                 }.frame(maxWidth: .infinity)
 
                 VStack(spacing: 10) {
-                    Picker("", selection: $tab) { Text("Style").tag(0); Text("Cursor").tag(1) }.pickerStyle(.segmented).labelsHidden()
-                    ScrollView { Group { if tab == 0 { StyleEditor(model: model) } else { CursorSettings(model: model) } }.padding(14) }
+                    Picker("", selection: $tab) { Text("Style").tag(0); Text("Cursor").tag(1); Text("Sounds").tag(2) }.pickerStyle(.segmented).labelsHidden()
+                    ScrollView { Group { if tab == 0 { StyleEditor(model: model) } else if tab == 1 { CursorSettings(model: model) } else { SoundSettings(model: model) } }.padding(14) }
                         .background(RoundedRectangle(cornerRadius: 14).fill(card))
                 }.frame(width: 300)
             }.padding(.horizontal, 20)
@@ -209,7 +209,7 @@ struct StyleEditor: View {
                 if s.animal != .bunny && s.animal != .bear { slider("Tail fluff", \.fluff, 0.8...3) }
                 title("Extras")
                 Picker("Wearing", selection: bind(\.accessory)) { ForEach(Accessory.allCases) { Text($0.label).tag($0) } }
-                if s.accessory != .none || s.pattern.rawValue >= 6 { color("Its colour", \.accessoryColor) }
+                if s.accessory != .none || s.pattern == .suit || s.pattern == .hood { color("Its colour", \.accessoryColor) }
                 Picker("Power", selection: bind(\.power)) { ForEach(Power.allCases) { Text($0.label).tag($0) } }
             }
             title("Sticker")
@@ -232,15 +232,29 @@ struct CursorSettings: View {
             Toggle("Step aside while I type", isOn: $model.hideTyping)
             Toggle("Nap when I'm away", isOn: $model.naps)
             Divider()
-            Toggle("Sound effects", isOn: Binding(get: { model.sounds }, set: { model.sounds = $0; model.sound(.meow) }))
-            HStack { Text("Volume").frame(width: 60, alignment: .leading); Slider(value: $model.soundVolume, in: 0.05...1) { if !$0 { model.sound(.meow) } }.accessibilityLabel("Sound effects volume") }.disabled(!model.sounds)
-            Divider()
             Toggle("Open when I log in", isOn: Binding(get: { model.atLogin }, set: { model.atLogin = $0 }))
             if let e = model.loginError { Text(e).font(.system(size: 11)).foregroundStyle(.red) }
             Divider()
             Text("What it reacts to").font(.system(size: 12, weight: .bold))
             Text("Click: taps with a paw\nDrag: pulls with both paws\nScroll: rolls up\nVolume keys: talks\nGentle shake: purrs\nHard shake: gets dizzy\nAn app opening: waits with you\nLeft alone: sits, then sleeps").font(.system(size: 12)).lineSpacing(4).foregroundStyle(.secondary)
             Text("Control-Option-Command-C turns the cat on or off from anywhere.").font(.system(size: 12)).foregroundStyle(.secondary)
+        }.font(.system(size: 12.5)).toggleStyle(.checkbox).frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct SoundSettings: View {
+    @ObservedObject var model: Model
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Toggle("Sound effects", isOn: Binding(get: { model.sounds }, set: { model.sounds = $0; model.sound(.meow) }))
+            HStack { Text("Volume").frame(width: 60, alignment: .leading); Slider(value: $model.soundVolume, in: 0.05...1) { if !$0 { model.sound(.meow) } }.accessibilityLabel("Sound effects volume") }.disabled(!model.sounds)
+            Divider()
+            Toggle("Clicks", isOn: Binding(get: { model.soundTap }, set: { model.soundTap = $0; if $0 { model.sound(.leftPaw) } })).disabled(!model.sounds)
+            Toggle("Scroll wheel", isOn: Binding(get: { model.soundRoll }, set: { model.soundRoll = $0; if $0 { model.sound(.roll) } })).disabled(!model.sounds)
+            Toggle("Purr", isOn: Binding(get: { model.soundPurr }, set: { model.soundPurr = $0; if $0 { model.sound(.purr) } })).disabled(!model.sounds)
+            Toggle("Fall", isOn: Binding(get: { model.soundFall }, set: { model.soundFall = $0; if $0 { model.sound(.fall) } })).disabled(!model.sounds)
+            Toggle("Voice", isOn: Binding(get: { model.soundVoice }, set: { model.soundVoice = $0; if $0 { model.sound(.meow) } })).disabled(!model.sounds)
+            Text("Turn a sound off to keep that reaction silent. The menu bar Sound Effects switch still turns every sound on or off together.").font(.system(size: 12)).lineSpacing(4).foregroundStyle(.secondary)
         }.font(.system(size: 12.5)).toggleStyle(.checkbox).frame(maxWidth: .infinity, alignment: .leading)
     }
 }

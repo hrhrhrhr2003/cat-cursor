@@ -15,18 +15,25 @@ final class Model: ObservableObject {
     @Published var showDot: Bool { didSet { d.set(showDot, forKey: "showDot") } }
     @Published var hideTyping: Bool { didSet { d.set(hideTyping, forKey: "hideTyping") } }
     @Published var naps: Bool { didSet { d.set(naps, forKey: "naps") } }
-    @Published var sounds: Bool { didSet { d.set(sounds, forKey: "sounds") } }
+    @Published var sounds: Bool { didSet { d.set(sounds, forKey: "sounds"); syncMutes() } }
     @Published var soundVolume: Double { didSet { d.set(soundVolume, forKey: "soundVolume") } }
+    @Published var soundTap: Bool { didSet { d.set(soundTap, forKey: "soundTap"); syncMutes() } }
+    @Published var soundRoll: Bool { didSet { d.set(soundRoll, forKey: "soundRoll"); syncMutes() } }
+    @Published var soundPurr: Bool { didSet { d.set(soundPurr, forKey: "soundPurr"); syncMutes() } }
+    @Published var soundFall: Bool { didSet { d.set(soundFall, forKey: "soundFall"); syncMutes() } }
+    @Published var soundVoice: Bool { didSet { d.set(soundVoice, forKey: "soundVoice"); syncMutes() } }
     @Published var loginError: String?
     var onToggle: ((Bool) -> Void)?, onStyle: (() -> Void)?
     private var saving: DispatchWorkItem?
 
     init() {
-        d.register(defaults: ["selected": "midnight", "enabled": true, "size": 72, "opacity": 1, "hidePointer": true, "showDot": true, "hideTyping": true, "naps": true, "sounds": true, "soundVolume": 0.5])
+        d.register(defaults: ["selected": "midnight", "enabled": true, "size": 72, "opacity": 1, "hidePointer": true, "showDot": true, "hideTyping": true, "naps": true, "sounds": true, "soundVolume": 0.5, "soundTap": true, "soundRoll": true, "soundPurr": true, "soundFall": true, "soundVoice": true])
         selected = d.string(forKey: "selected") ?? "midnight"; enabled = d.bool(forKey: "enabled")
         size = d.double(forKey: "size"); opacity = d.double(forKey: "opacity")
         hidePointer = d.bool(forKey: "hidePointer"); showDot = d.bool(forKey: "showDot"); hideTyping = d.bool(forKey: "hideTyping"); naps = d.bool(forKey: "naps")
         sounds = d.bool(forKey: "sounds"); soundVolume = d.double(forKey: "soundVolume")
+        soundTap = d.bool(forKey: "soundTap"); soundRoll = d.bool(forKey: "soundRoll"); soundPurr = d.bool(forKey: "soundPurr"); soundFall = d.bool(forKey: "soundFall"); soundVoice = d.bool(forKey: "soundVoice")
+        syncMutes()
         if let x = try? Data(contentsOf: file) {
             if let l = try? JSONDecoder().decode([Style].self, from: x) { custom = l }
             else { try? FileManager.default.copyItem(at: file, to: Store.folder.appendingPathComponent("styles-unreadable-\(Int(Date().timeIntervalSince1970)).json")) }
@@ -61,7 +68,23 @@ final class Model: ObservableObject {
             do { if newValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() } } catch { loginError = error.localizedDescription }
         }
     }
-    func sound(_ a: Act) { if sounds { Sounds.shared.play(a, current.animal, volume: soundVolume) } }
+    func allows(_ a: Act) -> Bool {
+        guard sounds, let n = Sounds.name(a, current.animal) else { return false }
+        switch Sounds.group(n) {
+        case "tap": return soundTap
+        case "roll": return soundRoll
+        case "purr": return soundPurr
+        case "fall": return soundFall
+        case "voice": return soundVoice
+        default: return true
+        }
+    }
+    func sound(_ a: Act) { if allows(a) { Sounds.shared.play(a, current.animal, volume: soundVolume) } }
+    private func syncMutes() {
+        var m = Set<String>()
+        if !soundTap { m.insert("tap") }; if !soundRoll { m.insert("roll") }; if !soundPurr { m.insert("purr") }; if !soundFall { m.insert("fall") }; if !soundVoice { m.insert("voice") }
+        Sounds.shared.muted = m
+    }
     private func changed() { onStyle?() }
     private func scheduleSave() {
         saving?.cancel(); let w = DispatchWorkItem { [weak self] in self?.save() }; saving = w

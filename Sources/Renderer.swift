@@ -89,6 +89,30 @@ static float4 shade(float2 at, constant U &u, constant Prim *pr) {
             if (part == 9) m = step(.35, T);
             if (part == 5) m = step(T, .3);
             if (u.p3.z == 4 && part == 8) m = 1;
+        } else if (pat == 8) {                                                 // dark-back tabby: dark spine, light belly and face
+            float wv = .04 * sin(dorsal * 5);
+            if (part == 0 || part == 1) {
+                float back = smoothstep(-.10, .36, dorsal);
+                float b = abs(fract((T + (part == 1 ? .1 : 0.0) + wv) * 3.4) - .5) * 2;
+                float stripe = smoothstep(0.0, .12, b - mix(1.02, .55, clamp(dorsal * .75 + .55, 0.0, 1.0)));
+                m = back * mix(.76, 1.0, stripe);
+            } else if (part == 9) {
+                float b = abs(fract(T * 5.5) - .5) * 2;
+                m = mix(.80, 1.0, smoothstep(.0, .15, b - .5));
+            } else if (part == 8) {
+                m = 1;
+            } else if (part >= 3 && part <= 6) {
+                float b = abs(fract(T * 4 + .2) - .5) * 2;
+                m = smoothstep(.0, .15, b - .72) * step(.2, T);
+            } else if (part == 2 && hh > 0) {
+                float marks = 0;
+                for (int k = -1; k <= 1; k++) { float len = k == 0 ? .30 : .42; marks = max(marks, (1 - smoothstep(.03, .065, abs(l - k * .2))) * smoothstep(len, len + .08, uu)); }
+                if (abs(l) > .72) marks = max(marks, 1 - smoothstep(.03, .06, min(abs(uu - .02), abs(uu + .24))));
+                float crown = smoothstep(.52, .86, uu);
+                float occiput = 1 - smoothstep(-.22, .32, f);
+                m = max(marks, max(crown, occiput) * mix(.78, 1.0, marks));
+                if (f > .18 && uu < .28) m = marks;
+            }
         } else if (pat == 4) {
             if (part >= 7 && part <= 9) m = 1;
             if (part == 4 || part == 6) m = smoothstep(.45, 1.0, T);
@@ -100,7 +124,7 @@ static float4 shade(float2 at, constant U &u, constant Prim *pr) {
             m = r > .3 ? 1 - smoothstep(.2, .28, length(o - (r - .5) * .3)) : 0;
             if (part == 2 && f > .3 && uu < .25) m = 0;
             if (part == 7) m = 0;
-        } else if (pat >= 6) {                                                 // hero suit
+        } else if (pat == 6 || pat == 7) {                                     // hero suit
             if (part <= 1 || (part >= 3 && part <= 7)) m = 1;
             if (part == 2 && hh > 0 && f > 0) {
                 float se = aa / u.headC.w;
@@ -111,11 +135,11 @@ static float4 shade(float2 at, constant U &u, constant Prim *pr) {
             if (part == 8 && pat == 7) m = 1;
         }
         col = mix(col, u.fur2.rgb, clamp(m, 0.0, 1.0));
-        if (pat >= 6) {                                                        // boots and belt in the cape's colour
+        if (pat == 6 || pat == 7) {                                            // boots and belt in the cape's colour
             float ac = part == 7 ? 1.0 : (part == 4 || part == 6) ? smoothstep(.70, .74, T) : part == 0 ? 1 - smoothstep(.055, .075, abs(T - .30)) : 0.0;
             col = mix(col, u.acc.rgb, ac);
         }
-        if (u.p3.z == 1 && part == 7 && pat < 6) col = u.inner.rgb;                       // fox socks
+        if (u.p3.z == 1 && part == 7 && pat != 6 && pat != 7) col = u.inner.rgb;         // fox socks
         if (u.p3.z == 3 && part == 12) col = u.fur2.rgb;                       // bear muzzle
         if (part == 8 && u.p3.z != 4) {                                        // inside of the ear
             float d = w.info.w > 0 ? dEar : dEar2, low = u.p3.z == 3 ? 1.0 : smoothstep(.12, .5, T);
