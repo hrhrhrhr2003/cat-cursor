@@ -89,6 +89,52 @@ static float4 shade(float2 at, constant U &u, constant Prim *pr) {
             if (part == 9) m = step(.35, T);
             if (part == 5) m = step(T, .3);
             if (u.p3.z == 4 && part == 8) m = 1;
+        } else if (pat == 8) {                                                 // dark-back tabby: dark sides into the legs, pale belly only
+            float wv = .04 * sin(dorsal * 5);
+            if (part == 0 || part == 1) {
+                float wrap = smoothstep(-.92, -.58, dorsal);                   // pale only on the underside, not the chest or flanks
+                float b = abs(fract((T + (part == 1 ? .1 : 0.0) + wv) * 3.4) - .5) * 2;
+                float stripe = smoothstep(0.0, .14, b - mix(.90, .40, clamp(dorsal * .7 + .64, 0.0, 1.0)));
+                m = wrap * mix(.88, 1.0, stripe);
+            } else if (part == 9) {
+                float b = abs(fract(T * 5.5) - .5) * 2;
+                m = mix(.84, 1.0, smoothstep(.0, .16, b - .40));
+                m = mix(m, 1.0, smoothstep(.80, .97, T));                      // dark tip
+            } else if (part == 8) {
+                m = 1;
+            } else if (part >= 3 && part <= 6) {
+                float b = abs(fract(T * 3.5 + .15) - .5) * 2;
+                float band = smoothstep(.0, .16, b - .38);                     // wider, stronger bands
+                float outer = clamp(dorsal * .55 + .64, 0.0, 1.0);
+                m = mix(.62, .97, outer) * mix(.64, 1.0, band);
+                m = max(m, band * .90);
+            } else if (part == 7) {
+                m = mix(.55, .88, clamp(dorsal * .55 + .58, 0.0, 1.0));        // darker paws
+            } else if (part == 2 && hh > 0) {
+                float marks = 0;
+                for (int k = -1; k <= 1; k++) { float len = k == 0 ? .30 : .42; marks = max(marks, (1 - smoothstep(.03, .065, abs(l - k * .2))) * smoothstep(len, len + .08, uu)); }
+                if (abs(l) > .58) marks = max(marks, 1 - smoothstep(.03, .07, min(abs(uu - .02), abs(uu + .22))));
+                float crown = smoothstep(.40, .68, uu);                        // dark crown between the ears, kept off the bright face
+                float occiput = 1 - smoothstep(-.22, .32, f);
+                float face = smoothstep(.00, .18, f);
+                float er = .245 * u.p2.w;
+                float eyeDist = min(length(float2(l - .43, uu - .03)), length(float2(l + .43, uu - .03)));
+                float paleEyes = 1 - smoothstep(er + .05, er + .24, eyeDist);  // generous pale base around both eyes
+                float bridge = (1 - smoothstep(.08, .20, abs(l))) * smoothstep(-.40, -.16, uu) * (1 - smoothstep(.10, .30, uu));
+                float pale = max(paleEyes, bridge * step(.04, f));              // eyes and nose bridge stay on the light main colour
+                float cheek = face * .20;                                      // gentle warm tabby tint on the outer face
+                float frame = smoothstep(.64, .88, length(float2(l, uu + .02))) * step(.02, f) * .24;
+                float2 mz = float2(l / .40, (uu + .40) / .17);                 // soft oval muzzle around the mouth
+                float mouth = (1 - smoothstep(.52, 1.02, length(mz))) * step(.06, f);
+                m = face * cheek;
+                m = max(m, frame);
+                m = max(m, mouth * .40);                                       // muzzle oval, darker than the pale nose, no chin cutout
+                m *= 1 - pale;
+                m = max(m, marks);                                             // forehead and cheek stripes stay crisp on top
+                m = max(m, max(crown, occiput) * .88);
+            } else if (part == 12) {
+                m = .22;
+            }
         } else if (pat == 4) {
             if (part >= 7 && part <= 9) m = 1;
             if (part == 4 || part == 6) m = smoothstep(.45, 1.0, T);
@@ -100,7 +146,7 @@ static float4 shade(float2 at, constant U &u, constant Prim *pr) {
             m = r > .3 ? 1 - smoothstep(.2, .28, length(o - (r - .5) * .3)) : 0;
             if (part == 2 && f > .3 && uu < .25) m = 0;
             if (part == 7) m = 0;
-        } else if (pat >= 6) {                                                 // hero suit
+        } else if (pat == 6 || pat == 7) {                                     // hero suit
             if (part <= 1 || (part >= 3 && part <= 7)) m = 1;
             if (part == 2 && hh > 0 && f > 0) {
                 float se = aa / u.headC.w;
@@ -111,11 +157,11 @@ static float4 shade(float2 at, constant U &u, constant Prim *pr) {
             if (part == 8 && pat == 7) m = 1;
         }
         col = mix(col, u.fur2.rgb, clamp(m, 0.0, 1.0));
-        if (pat >= 6) {                                                        // boots and belt in the cape's colour
+        if (pat == 6 || pat == 7) {                                            // boots and belt in the cape's colour
             float ac = part == 7 ? 1.0 : (part == 4 || part == 6) ? smoothstep(.70, .74, T) : part == 0 ? 1 - smoothstep(.055, .075, abs(T - .30)) : 0.0;
             col = mix(col, u.acc.rgb, ac);
         }
-        if (u.p3.z == 1 && part == 7 && pat < 6) col = u.inner.rgb;                       // fox socks
+        if (u.p3.z == 1 && part == 7 && pat != 6 && pat != 7) col = u.inner.rgb;         // fox socks
         if (u.p3.z == 3 && part == 12) col = u.fur2.rgb;                       // bear muzzle
         if (part == 8 && u.p3.z != 4) {                                        // inside of the ear
             float d = w.info.w > 0 ? dEar : dEar2, low = u.p3.z == 3 ? 1.0 : smoothstep(.12, .5, T);

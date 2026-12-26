@@ -14,12 +14,15 @@ final class Sounds {
         default: return nil
         }
     }
+    static func group(_ n: String) -> String { n.hasPrefix("tap") ? "tap" : n.hasPrefix("voice-") ? "voice" : n }
 
     private let queue = DispatchQueue(label: "sounds", qos: .userInteractive)   // waking the speakers must never stall the cat
     private var players: [String: [AVAudioPlayer]] = [:]
+    /// Groups the user turned off. Tests still load every file through `broken()`.
+    var muted: Set<String> = []
 
     func play(_ a: Act, _ animal: Animal, volume: Double) {
-        guard let n = Self.name(a, animal) else { return }
+        guard let n = Self.name(a, animal), !muted.contains(Self.group(n)) else { return }
         queue.async { _ = self.start(n, Float(volume)) }
     }
     /// For the tests: loads and plays every sound silently, and returns the ones that failed.

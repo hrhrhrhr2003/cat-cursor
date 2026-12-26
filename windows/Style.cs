@@ -6,7 +6,7 @@ using System.Reflection;
 
 // Member names match the Mac app's styles.json, so styles can be shared between the two.
 enum Animal { cat, fox, bunny, bear, dog, picture }
-enum Pattern { solid, tabby, tuxedo, patches, points, spots }
+enum Pattern { solid, tabby, tuxedo, patches, points, spots, suit = 6, hood = 7, darkBackTabby = 8 }
 enum Accessory { none, collar, bow, santa }
 
 /// Everything that makes one character look different from another. Colours are "RRGGBB".
@@ -28,7 +28,9 @@ sealed class Style
     public string word = "MEOW!", emoji = "\U0001F438", imageFile = null;
 
     public static readonly string[] AnimalLabels = { "Cat", "Fox", "Bunny", "Bear", "Dog", "Picture / emoji" };
-    public static readonly string[] PatternLabels = { "Solid", "Tabby stripes", "Tuxedo", "Patches", "Dark points", "Spots" };
+    public static readonly string[] PatternLabels = { "Solid", "Tabby stripes", "Tuxedo", "Patches", "Dark points", "Spots", "Dark-back tabby" };
+    public static int PatternPick(Pattern p) => p == Pattern.darkBackTabby ? 6 : ((int)p >= 0 && (int)p < 6 ? (int)p : 0);
+    public static Pattern PatternFromPick(int i) => i == 6 ? Pattern.darkBackTabby : (Pattern)Math.Max(0, Math.Min(5, i));
     public static readonly string[] AccessoryLabels = { "None", "Collar and bell", "Bow", "Santa hat" };
     public static string Word(Animal a) => new[] { "MEOW!", "YIP!", "SQUEAK!", "ROAR!", "WOOF!", "HEY!" }[(int)a];
 

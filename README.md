@@ -31,7 +31,7 @@ The app asks for no permissions and never goes online. On a Mac, to turn the cat
 
 ![Every reaction](docs/reactions.png)
 
-Clicks, scrolling, purring and dizzy falls have soft sound effects, and each animal has its own voice. Turn them on or off in the app's icon menu, or set the volume in the **Cursor** tab.
+Clicks, scrolling, purring and dizzy falls have soft sound effects, and each animal has its own voice. Turn them all on or off in the app's icon menu, or open the **Sounds** tab to set the volume and mute clicks, the scroll wheel, purring, falls or the voice on their own.
 
 It also has a ball of yarn you can throw around the screen (in the same menu).
 
