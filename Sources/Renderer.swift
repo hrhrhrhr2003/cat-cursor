@@ -89,14 +89,13 @@ static float4 shade(float2 at, constant U &u, constant Prim *pr) {
             if (part == 9) m = step(.35, T);
             if (part == 5) m = step(T, .3);
             if (u.p3.z == 4 && part == 8) m = 1;
-        } else if (pat == 8) {                                                 // dark-back tabby: dark flanks, striped legs, brown face
+        } else if (pat == 8) {                                                 // dark-back tabby: dark sides into the legs, pale belly only
             float wv = .04 * sin(dorsal * 5);
             if (part == 0 || part == 1) {
-                float wrap = smoothstep(-.64, -.04, dorsal);                   // dark coat wraps down the sides
+                float wrap = smoothstep(-.92, -.58, dorsal);                   // pale only on the underside, not the chest or flanks
                 float b = abs(fract((T + (part == 1 ? .1 : 0.0) + wv) * 3.4) - .5) * 2;
                 float stripe = smoothstep(0.0, .14, b - mix(.90, .40, clamp(dorsal * .7 + .64, 0.0, 1.0)));
-                m = wrap * mix(.86, 1.0, stripe);
-                m = max(m, stripe * smoothstep(-.74, -.36, dorsal) * .78);     // stripes stay visible on the lower sides
+                m = wrap * mix(.88, 1.0, stripe);
             } else if (part == 9) {
                 float b = abs(fract(T * 5.5) - .5) * 2;
                 m = mix(.84, 1.0, smoothstep(.0, .16, b - .40));
@@ -117,15 +116,14 @@ static float4 shade(float2 at, constant U &u, constant Prim *pr) {
                 if (abs(l) > .58) marks = max(marks, 1 - smoothstep(.03, .07, min(abs(uu - .02), abs(uu + .22))));
                 float crown = smoothstep(.50, .84, uu);
                 float occiput = 1 - smoothstep(-.22, .32, f);
-                float under = smoothstep(.14, .38, abs(l)) * (1 - smoothstep(-.34, .10, uu)) * smoothstep(-.02, .34, f);
-                float mouth = (1 - smoothstep(-.58, -.18, uu)) * smoothstep(.10, .48, f) * (1 - smoothstep(.26, .60, abs(l)));
-                float chin = (1 - smoothstep(-.74, -.44, uu)) * (1 - smoothstep(.10, .30, abs(l))) * step(.18, f);
+                float under = smoothstep(.16, .40, abs(l)) * (1 - smoothstep(-.28, .04, uu)) * smoothstep(-.02, .32, f);
+                float2 mz = float2(l / .48, (uu + .36) / .20);                 // soft horizontal muzzle oval under the nose
+                float mouth = (1 - smoothstep(.58, 1.08, length(mz))) * smoothstep(.04, .30, f);
                 m = max(marks, max(crown, occiput) * mix(.80, 1.0, marks));
-                m = max(m, under * mix(.42, .82, marks));                      // darker under-eye cheeks
-                m = max(m, mouth * .48);                                       // slightly darker muzzle and mouth
-                if (chin > .45) m *= .38;                                      // chin stays lighter than the cheeks
+                m = max(m, under * mix(.40, .78, marks));                      // under-eye cheeks
+                m = max(m, mouth * .50);                                       // muzzle blends into the cheeks, no chin cutout
             } else if (part == 12) {
-                m = .42;                                                       // muzzle a bit darker than the light chest
+                m = .46;
             }
         } else if (pat == 4) {
             if (part >= 7 && part <= 9) m = 1;
