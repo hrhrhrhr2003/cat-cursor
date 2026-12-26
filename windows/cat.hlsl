@@ -95,29 +95,43 @@ float4 shade(float2 at) {
             m = r > .3 ? 1 - smoothstep(.2, .28, length(o - (r - .5) * .3)) : 0;
             if (part == 2 && f > .3 && uu < .25) m = 0;
             if (part == 7) m = 0;
-        } else if (pat == 8) {                                                 // dark-back tabby: dark spine, light belly and face
+        } else if (pat == 8) {                                                 // dark-back tabby: dark flanks, striped legs, brown face
             float wv = .04 * sin(dorsal * 5);
             if (part == 0 || part == 1) {
-                float back = smoothstep(-.10, .36, dorsal);
+                float wrap = smoothstep(-.64, -.04, dorsal);                   // dark coat wraps down the sides
                 float b = abs(frac((T + (part == 1 ? .1 : 0.0) + wv) * 3.4) - .5) * 2;
-                float stripe = smoothstep(0.0, .12, b - lerp(1.02, .55, clamp(dorsal * .75 + .55, 0.0, 1.0)));
-                m = back * lerp(.76, 1.0, stripe);
+                float stripe = smoothstep(0.0, .14, b - lerp(.90, .40, clamp(dorsal * .7 + .64, 0.0, 1.0)));
+                m = wrap * lerp(.86, 1.0, stripe);
+                m = max(m, stripe * smoothstep(-.74, -.36, dorsal) * .78);     // stripes stay visible on the lower sides
             } else if (part == 9) {
                 float b = abs(frac(T * 5.5) - .5) * 2;
-                m = lerp(.80, 1.0, smoothstep(.0, .15, b - .5));
+                m = lerp(.84, 1.0, smoothstep(.0, .16, b - .40));
+                m = lerp(m, 1.0, smoothstep(.80, .97, T));                      // dark tip
             } else if (part == 8) {
                 m = 1;
             } else if (part >= 3 && part <= 6) {
-                float b = abs(frac(T * 4 + .2) - .5) * 2;
-                m = smoothstep(.0, .15, b - .72) * step(.2, T);
+                float b = abs(frac(T * 3.5 + .15) - .5) * 2;
+                float band = smoothstep(.0, .16, b - .38);                     // wider, stronger bands
+                float outer = clamp(dorsal * .55 + .64, 0.0, 1.0);
+                m = lerp(.62, .97, outer) * lerp(.64, 1.0, band);
+                m = max(m, band * .90);
+            } else if (part == 7) {
+                m = lerp(.55, .88, clamp(dorsal * .55 + .58, 0.0, 1.0));        // darker paws
             } else if (part == 2 && hh > 0) {
                 float marks = 0;
                 [unroll] for (int k = -1; k <= 1; k++) { float len = k == 0 ? .30 : .42; marks = max(marks, (1 - smoothstep(.03, .065, abs(l - k * .2))) * smoothstep(len, len + .08, uu)); }
-                if (abs(l) > .72) marks = max(marks, 1 - smoothstep(.03, .06, min(abs(uu - .02), abs(uu + .24))));
-                float crown = smoothstep(.52, .86, uu);
+                if (abs(l) > .58) marks = max(marks, 1 - smoothstep(.03, .07, min(abs(uu - .02), abs(uu + .22))));
+                float crown = smoothstep(.50, .84, uu);
                 float occiput = 1 - smoothstep(-.22, .32, f);
-                m = max(marks, max(crown, occiput) * lerp(.78, 1.0, marks));
-                if (f > .18 && uu < .28) m = marks;
+                float under = smoothstep(.14, .38, abs(l)) * (1 - smoothstep(-.34, .10, uu)) * smoothstep(-.02, .34, f);
+                float mouth = (1 - smoothstep(-.58, -.18, uu)) * smoothstep(.10, .48, f) * (1 - smoothstep(.26, .60, abs(l)));
+                float chin = (1 - smoothstep(-.74, -.44, uu)) * (1 - smoothstep(.10, .30, abs(l))) * step(.18, f);
+                m = max(marks, max(crown, occiput) * lerp(.80, 1.0, marks));
+                m = max(m, under * lerp(.42, .82, marks));                      // darker under-eye cheeks
+                m = max(m, mouth * .48);                                       // slightly darker muzzle and mouth
+                if (chin > .45) m *= .38;                                      // chin stays lighter than the cheeks
+            } else if (part == 12) {
+                m = .42;                                                       // muzzle a bit darker than the light chest
             }
         }
         col = lerp(col, u.fur2.rgb, clamp(m, 0.0, 1.0));
