@@ -125,9 +125,12 @@ float4 shade(float2 at) {
                 float under = smoothstep(.16, .40, abs(l)) * (1 - smoothstep(-.28, .04, uu)) * smoothstep(-.02, .32, f);
                 float2 mz = float2(l / .48, (uu + .36) / .20);                 // soft horizontal muzzle oval under the nose
                 float mouth = (1 - smoothstep(.58, 1.08, length(mz))) * smoothstep(.04, .30, f);
+                float ring = smoothstep(.54, .74, length(float2(l, uu + .02))) * step(.02, f);   // soft frame from forehead and ears
                 m = max(marks, max(crown, occiput) * lerp(.80, 1.0, marks));
                 m = max(m, under * lerp(.40, .78, marks));                      // under-eye cheeks
                 m = max(m, mouth * .50);                                       // muzzle blends into the cheeks, no chin cutout
+                m = max(m, ring * .56);                                        // medium-dark ring so the inner face reads as a circle
+                m = max(m, marks);                                             // forehead and cheek stripes stay readable on the frame
             } else if (part == 12) {
                 m = .46;
             }
